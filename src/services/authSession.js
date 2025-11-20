@@ -334,6 +334,7 @@ export const refreshSession = async () => {
       storeSession(nextSession, { remember: sessionScope === "persistent" });
       return nextSession;
     } catch (error) {
+      console.warn("Failed to refresh auth session", error);
       clearSession();
       throw error;
     } finally {
@@ -419,9 +420,29 @@ export const logoutAfterUnauthorized = (responseOrStatus, { message } = {}) => {
   }
 };
 
+const normalizeAccessToken = (token) => {
+  if (!token) return null;
+  const raw = String(token).trim();
+  if (!raw) return null;
+  if (raw.toLowerCase().startsWith("bearer ")) {
+    return raw.slice("bearer ".length).trim();
+  }
+  return raw;
+};
+
+const buildAuthHeaderValue = (token) => {
+  const normalizedToken = normalizeAccessToken(token);
+  if (!normalizedToken) return null;
+  return `Bearer ${normalizedToken}`;
+};
+
 const withAuthorization = (init = {}, token) => {
+  const headerValue = buildAuthHeaderValue(token);
   const headers = new Headers(init.headers || {});
-  headers.set("Authorization", `Bearer ${token}`);
+  if (!headerValue) {
+    return { ...init, headers };
+  }
+  headers.set("Authorization", headerValue);
   return { ...init, headers };
 };
 

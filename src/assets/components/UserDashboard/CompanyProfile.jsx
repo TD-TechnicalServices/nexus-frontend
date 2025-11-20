@@ -21,6 +21,8 @@ import {
 } from "../../../services/investorApi.js";
 import { REVENUE_LABELS } from "../../../services/onboardingMappings.js";
 import { updateUserMetadata } from "../../../services/userApi.js";
+import { uploadAvatarImage } from "../../../services/profileApi.js";
+import { refreshSession } from "../../../services/authSession.js";
 import { fetchInvestorByUsername, fetchStartupByUsername } from "../../../services/adminUsersApi.js";
 
 const OVERVIEW_PREVIEW_LIMIT = 220;
@@ -29,6 +31,30 @@ const founderImage =
   "https://cdn-icons-png.flaticon.com/512/3237/3237472.png";
 
 const stripCode = (label) => label?.replace(/\s*\([^)]*\)\s*$/, "") ?? "";
+
+const dataUrlToFile = (dataUrl, fallbackName = "avatar.png") => {
+  if (typeof dataUrl !== "string" || !dataUrl.startsWith("data:")) {
+    return null;
+  }
+  const [header, base64] = dataUrl.split(",");
+  if (!base64) return null;
+  let mimeType = "image/png";
+  const match = header.match(/data:(.*);base64/);
+  if (match && match[1]) {
+    mimeType = match[1];
+  }
+  try {
+    const binary = atob(base64);
+    const buffer = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i += 1) {
+      buffer[i] = binary.charCodeAt(i);
+    }
+    return new File([buffer], fallbackName, { type: mimeType });
+  } catch (error) {
+    console.error("Unable to convert data URL to file", error);
+    return null;
+  }
+};
 
 const STATUS_KEYS = [
   "status",
@@ -121,6 +147,7 @@ export default function CompanyProfile() {
     userName: "",
     avatarPreview: "",
     avatarData: null,
+    avatarFile: null,
     overview: "",
   });
   const [profileEditorStatus, setProfileEditorStatus] = useState({ saving: false, error: null });
@@ -2678,6 +2705,7 @@ export default function CompanyProfile() {
       userName: userMeta.user_name ?? "",
       avatarPreview: baseAvatar,
       avatarData: null,
+      avatarFile: null,
       overview: userMeta.bio ?? display.cardOverview ?? "",
     });
     if (avatarInputRef.current) {
@@ -2697,6 +2725,7 @@ export default function CompanyProfile() {
       userName: "",
       avatarPreview: "",
       avatarData: null,
+      avatarFile: null,
       overview: "",
     });
     setProfileEditorStatus({ saving: false, error: null });
@@ -2723,6 +2752,7 @@ export default function CompanyProfile() {
         ...prev,
         avatarPreview: result,
         avatarData: result,
+        avatarFile: file,
       }));
     };
     reader.readAsDataURL(file);
@@ -2748,8 +2778,26 @@ export default function CompanyProfile() {
     if (trimmedHandle !== (userMeta.user_name ?? "")) {
       metadataUpdates.user_name = trimmedHandle;
     }
-    if (profileEditor.avatarData) {
-      metadataUpdates.avatar_url = profileEditor.avatarData;
+    let avatarFile = profileEditor.avatarFile;
+    if (!avatarFile && typeof profileEditor.avatarPreview === "string" &&
+      profileEditor.avatarPreview.startsWith("data:")) {
+      const fallbackName = `avatar-${session?.user?.id ?? "user"}.png`;
+      avatarFile = dataUrlToFile(profileEditor.avatarPreview, fallbackName);
+    }
+
+    if (avatarFile) {
+      try {
+        const uploadResult = await uploadAvatarImage(avatarFile);
+        if (uploadResult?.avatarUrl) {
+          metadataUpdates.avatar_url = uploadResult.avatarUrl;
+        }
+      } catch (error) {
+        setProfileEditorStatus({
+          saving: false,
+          error: error instanceof Error ? error.message : "Failed to upload avatar.",
+        });
+        return;
+      }
     }
 
     const currentBio = userMeta.bio ?? "";
@@ -2782,6 +2830,11 @@ export default function CompanyProfile() {
             user: updatedUser,
           };
           signIn(nextSession, { remember: Boolean(session?.refresh_token) });
+        }
+        try {
+          await refreshSession();
+        } catch (error) {
+          // ignore refresh errors
         }
       }
 

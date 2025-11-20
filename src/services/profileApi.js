@@ -119,3 +119,28 @@ export async function saveProfile(profile, teamImages = []) {
 }
 
 export { createEmptyProfile };
+
+export async function uploadAvatarImage(file) {
+  const formData = new FormData();
+  formData.append("avatar", file);
+
+  const response = await authorizedFetch(`${API_BASE_URL}/api/profile/avatar`, {
+    method: "POST",
+    body: formData,
+  });
+  logoutAfterUnauthorized(response);
+
+  if (!response.ok) {
+    let message = `Avatar upload failed with status ${response.status}`;
+    try {
+      const body = await response.json();
+      if (body?.error) message = body.error;
+      if (body?.details) message = body.details;
+    } catch {
+      // ignore
+    }
+    throw new Error(message);
+  }
+
+  return response.json().catch(() => ({}));
+}
