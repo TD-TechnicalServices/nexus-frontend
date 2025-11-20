@@ -47,6 +47,7 @@ export const GEOGRAPHY = {
       "San Francisco",
       "Dallas",
       "Washington D.C.",
+      "Colorado",
     ],
   },
   Oceania: {
