@@ -297,7 +297,7 @@ export default function About() {
                             </div>
 
                             <h3 className="founder-name">Connor Teague</h3>
-                            <div className="founder-role">Founder</div>
+                            <div className="founder-role">Founder & CEO</div>
 
                             <p className="founder-bio">
                                 Connor Teague is a recognized expert in the field of quantum computing, renowned
