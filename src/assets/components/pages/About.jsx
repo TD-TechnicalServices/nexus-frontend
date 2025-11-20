@@ -1,4 +1,6 @@
 import React from "react";
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "../../../context/AuthContext.jsx";
 // import "./About.css";
 // import teamImage from "../../../assets/about-image/Andre.jpg";
 // import andreImage from "../../../assets/about-image/Andre.png";
@@ -7,6 +9,25 @@ import connorImage from "../../../assets/about-image/Connor.jpeg";
 // // import teamImage from "../../../assets/about-image/Team2.png";    
 
 export default function About() {
+    const navigate = useNavigate();
+    const { isAuthenticated } = useAuth();
+
+    const handleStartupClick = () => {
+        if (isAuthenticated) {
+            navigate("/startup-onboarding");
+            return;
+        }
+        navigate("/signup");
+    };
+
+    const handleInvestorClick = () => {
+        if (isAuthenticated) {
+            navigate("/investor-onboarding");
+            return;
+        }
+        navigate("/signup");
+    };
+
     return (
         <>
             {/* ===== TOP (ABOUT / WHO WE ARE / GQI / MISSION) ===== */}
@@ -33,10 +54,10 @@ export default function About() {
 
                     {/* CTAs */}
                     <div className="ht-actions">
-                        <button type="button" className="ht-btn ht-btn-primary" >
+                        <button type="button" className="ht-btn ht-btn-primary" onClick={handleStartupClick}>
                             Join as a Startup <span className="ht-arrow">→</span>
                         </button>
-                        <button type="button" className="ht-btn ht-btn-ghost" >
+                        <button type="button" className="ht-btn ht-btn-ghost" onClick={handleInvestorClick}>
                             Join as an Investor
                         </button>
                     </div>
@@ -303,7 +324,7 @@ export default function About() {
                     </p>
 
                     <div className="ctaJoin-actions">
-                        <button style={{ width: "220px",background:"hsl(263 70% 50%)" }} className="btn-cta btn-primary" >
+                        <button style={{ width: "220px",background:"hsl(263 70% 50%)" }} className="btn-cta btn-primary" onClick={handleStartupClick} >
                             <span>Join as a Startup</span>
                             <svg
                                 className="cta-arrow"
@@ -322,7 +343,7 @@ export default function About() {
                             </svg>
                         </button>
 
-                        <button style={{ width: "203px",background:"hsl(263 70% 50%)" }} className="btn-cta btn-primary btn-secondaryTone" >
+                        <button style={{ width: "203px",background:"hsl(263 70% 50%)" }} className="btn-cta btn-primary btn-secondaryTone" onClick={handleInvestorClick} >
                             Join as an Investor
                         </button>
 
